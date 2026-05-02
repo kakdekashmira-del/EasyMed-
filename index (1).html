@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EasyMed — Medical Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   CSS CUSTOM PROPERTIES
+═══════════════════════════════════════════ */
+:root{
+  --bg:#F0F4F8;
+  --surface:#FFFFFF;
+  --surface2:#E8EFF7;
+  --border:#D0DCE8;
+  --text:#1A2332;
+  --muted:#5A6B80;
+  --accent:#0A6EBD;
+  --accent2:#00B4A0;
+  --danger:#E53E3E;
+  --warn:#D97706;
+  --success:#059669;
+  --sidebar-bg:#0D1B2A;
+  --sidebar-text:#A8BED4;
+  --sidebar-active:#0A6EBD;
+  --card-shadow:0 2px 12px rgba(10,110,189,.10);
+  --radius:12px;
+  --font-head:'DM Serif Display',serif;
+  --font-body:'DM Sans',sans-serif;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  overflow-x:hidden;
+}
+input,select,textarea,button{font-family:inherit;font-size:inherit}
+button{cursor:pointer;border:none;background:none}
+a{text-decoration:none;color:inherit}
+
+/* ═══════════════════════════════════════════
+   LOGIN SCREEN
+═══════════════════════════════════════════ */
+#login-screen{
+  position:fixed;inset:0;
+  background:linear-gradient(135deg,#0D1B2A 0%,#0A3255 50%,#0A6EBD 100%);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1000;
+  transition:opacity .5s,visibility .5s;
+}
+#login-screen.hidden{opacity:0;visibility:hidden}
+
+.login-card{
+  background:#fff;
+  border-radius:20px;
+  padding:48px 44px;
+  width:420px;
+  box-shadow:0 24px 80px rgba(0,0,0,.3);
+  animation:slideUp .5s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+
+.login-logo{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:32px;
+}
+.login-logo .cross{
+  width:44px;height:44px;
+  background:var(--accent);
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.login-logo .cross::before,.login-logo .cross::after{
+  content:'';position:absolute;
+  background:#fff;border-radius:2px;
+}
+.login-logo .cross::before{width:20px;height:5px}
+.login-logo .cross::after{width:5px;height:20px}
+.login-logo h1{font-family:var(--font-head);font-size:1.7rem;color:var(--text)}
+.login-logo span{color:var(--accent)}
+
+.login-card h2{font-family:var(--font-head);font-size:1.4rem;margin-bottom:4px;color:var(--text)}
+.login-card p{color:var(--muted);font-size:.88rem;margin-bottom:28px}
+
+.field-group{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field-group label{font-size:.82rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.field-group input, .field-group select{
+  padding:11px 14px;
+  border:1.5px solid var(--border);
+  border-radius:8px;
+  transition:border .2s,box-shadow .2s;
+  background:var(--bg);
+  color:var(--text);
+}
+.field-group input:focus,.field-group select:focus{
+  outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(10,110,189,.12);
+}
+.btn-primary{
+  width:100%;
+  padding:13px;
+  background:var(--accent);
+  color:#fff;
+  border-radius:9px;
+  font-weight:600;
+  font-size:1rem;
+  margin-top:8px;
+  transition:background .2s,transform .1s;
+  letter-spacing:.02em;
+}
+.btn-primary:hover{background:#085CA6}
+.btn-primary:active{transform:scale(.98)}
+.login-error{
+  background:#FEF2F2;border:1px solid #FECACA;
+  color:var(--danger);padding:10px 14px;
+  border-radius:8px;font-size:.85rem;margin-top:12px;
+  display:none;
+}
+.login-demo{
+  margin-top:20px;text-align:center;
+  font-size:.82rem;color:var(--muted);
+}
+.login-demo kbd{
+  background:var(--bg);border:1px solid var(--border);
+  padding:2px 7px;border-radius:4px;font-family:monospace;font-size:.82rem;
+}
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════ */
+#app{
+  display:flex;width:100%;min-height:100vh;
+  opacity:0;transition:opacity .4s;
+}
+#app.visible{opacity:1}
+
+/* ═══════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════ */
+#sidebar{
+  width:240px;min-height:100vh;
+  background:var(--sidebar-bg);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;align-self:flex-start;
+  height:100vh;overflow-y:auto;
+  flex-shrink:0;
+}
+.sidebar-logo{
+  padding:28px 22px 20px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;gap:10px;
+}
+.logo-cross{
+  width:36px;height:36px;background:var(--accent);
+  border-radius:8px;position:relative;flex-shrink:0;
+}
+.logo-cross::before,.logo-cross::after{
+  content:'';position:absolute;background:#fff;border-radius:2px;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+}
+.logo-cross::before{width:16px;height:4px}
+.logo-cross::after{width:4px;height:16px}
+.sidebar-logo h2{
+  font-family:var(--font-head);font-size:1.3rem;color:#fff;
+}
+.sidebar-logo h2 span{color:var(--accent2)}
+
+.sidebar-section{
+  padding:20px 12px 8px;
+  font-size:.7rem;font-weight:700;
+  color:rgba(168,190,212,.4);
+  text-transform:uppercase;letter-spacing:.12em;
+}
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:11px 16px;margin:2px 8px;
+  border-radius:9px;
+  color:var(--sidebar-text);
+  font-size:.9rem;font-weight:500;
+  cursor:pointer;
+  transition:background .18s,color .18s;
+}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:rgba(10,110,189,.25);color:#5BBCFF}
+.nav-item .icon{font-size:1.1rem;width:20px;text-align:center;flex-shrink:0}
+
+.sidebar-user{
+  margin-top:auto;padding:16px;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.user-chip{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  background:rgba(255,255,255,.05);border-radius:9px;
+}
+.user-avatar{
+  width:34px;height:34px;border-radius:50%;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;color:#fff;font-size:.9rem;flex-shrink:0;
+}
+.user-info{flex:1;min-width:0}
+.user-info .uname{color:#fff;font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-info .urole{color:var(--sidebar-text);font-size:.73rem;text-transform:capitalize}
+.logout-btn{
+  background:rgba(255,255,255,.08);color:#A8BED4;
+  border-radius:6px;padding:4px 8px;font-size:.78rem;
+  transition:background .2s;
+}
+.logout-btn:hover{background:rgba(229,62,62,.25);color:#FC8181}
+
+/* ═══════════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════════ */
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+
+.topbar{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;
+  height:62px;display:flex;align-items:center;
+  justify-content:space-between;
+  position:sticky;top:0;z-index:10;
+}
+.topbar-title{font-family:var(--font-head);font-size:1.25rem;color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.badge-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--surface2);padding:5px 12px;
+  border-radius:20px;font-size:.82rem;color:var(--muted);
+}
+.badge-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--success)}
+
+.content{padding:28px;flex:1;overflow-y:auto}
+
+/* ═══════════════════════════════════════════
+   PAGES (show/hide)
+═══════════════════════════════════════════ */
+.page{display:none;animation:fadeIn .25s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════════
+   DASHBOARD STATS
+═══════════════════════════════════════════ */
+.stats-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:18px;margin-bottom:28px;
+}
+.stat-card{
+  background:var(--surface);
+  border-radius:var(--radius);
+  padding:22px;
+  box-shadow:var(--card-shadow);
+  border-left:4px solid var(--accent);
+  transition:transform .2s;
+}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-card.green{border-color:var(--accent2)}
+.stat-card.orange{border-color:var(--warn)}
+.stat-card.red{border-color:var(--danger)}
+.stat-label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.stat-value{font-family:var(--font-head);font-size:2rem;color:var(--text)}
+.stat-sub{font-size:.78rem;color:var(--muted);margin-top:4px}
+
+/* ═══════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════ */
+.section-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:18px;flex-wrap:wrap;gap:12px;
+}
+.section-hdr h2{font-family:var(--font-head);font-size:1.2rem}
+.hdr-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* ═══════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════ */
+.btn{
+  padding:9px 18px;border-radius:8px;
+  font-weight:600;font-size:.85rem;
+  transition:all .18s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:#085CA6}
+.btn-teal{background:var(--accent2);color:#fff}
+.btn-teal:hover{background:#009888}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:6px 12px;font-size:.78rem;border-radius:6px}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#C53030}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#047857}
+
+/* ═══════════════════════════════════════════
+   SEARCH BAR
+═══════════════════════════════════════════ */
+.search-bar{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:8px;padding:7px 14px;
+  transition:border .2s;
+}
+.search-bar:focus-within{border-color:var(--accent)}
+.search-bar input{border:none;background:none;outline:none;min-width:160px;color:var(--text)}
+.search-bar .sicon{color:var(--muted);font-size:.9rem}
+
+/* ═══════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════ */
+.table-card{
+  background:var(--surface);border-radius:var(--radius);
+  box-shadow:var(--card-shadow);overflow:hidden;
+}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{
+  background:var(--surface2);
+  padding:12px 16px;
+  text-align:left;
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.07em;
+  white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border:none}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:12px 16px;font-size:.88rem;vertical-align:middle}
+.empty-row{text-align:center;color:var(--muted);padding:40px!important;font-style:italic}
+
+/* STATUS BADGES */
+.status{
+  display:inline-block;padding:3px 10px;
+  border-radius:20px;font-size:.74rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.06em;
+}
+.status.Scheduled{background:#DBEAFE;color:#1D4ED8}
+.status.Completed{background:#D1FAE5;color:#065F46}
+.status.Cancelled{background:#FEE2E2;color:#991B1B}
+.status.No-Show{background:#FEF3C7;color:#92400E}
+.status.Active{background:#D1FAE5;color:#065F46}
+.status.Dispensed{background:#DBEAFE;color:#1D4ED8}
+.status.Expired{background:#F3F4F6;color:#6B7280}
+.status.Pending{background:#FEF3C7;color:#92400E}
+.status.Paid{background:#D1FAE5;color:#065F46}
+.status.Partially\ Paid{background:#DBEAFE;color:#1D4ED8}
+.status.Waived{background:#F3F4F6;color:#6B7280}
+
+/* ═══════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(3px);
+  z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;transition:all .2s;
+}
+.modal-overlay.open{opacity:1;visibility:visible}
+.modal{
+  background:#fff;border-radius:16px;
+  width:min(540px,95vw);max-height:88vh;overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,.2);
+  transform:translateY(20px);transition:transform .25s;
+}
+.modal-overlay.open .modal{transform:none}
+.modal-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 24px;border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:#fff;z-index:1;
+}
+.modal-hdr h3{font-family:var(--font-head);font-size:1.1rem}
+.modal-close{
+  width:32px;height:32px;border-radius:50%;
+  background:var(--bg);display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:1.1rem;transition:background .2s;
+}
+.modal-close:hover{background:var(--border);color:var(--text)}
+.modal-body{padding:24px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.form-field input,.form-field select,.form-field textarea{
+  padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;
+  transition:border .2s,box-shadow .2s;color:var(--text);background:#fff;
+}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,110,189,.10);
+}
+.modal-footer{
+  padding:16px 24px;border-top:1px solid var(--border);
+  display:flex;gap:10px;justify-content:flex-end;
+  position:sticky;bottom:0;background:#fff;
+}
+
+/* ═══════════════════════════════════════════
+   TOAST NOTIFICATIONS
+═══════════════════════════════════════════ */
+#toast-container{
+  position:fixed;bottom:24px;right:24px;
+  display:flex;flex-direction:column;gap:8px;z-index:9999;
+}
+.toast{
+  background:#1A2332;color:#fff;
+  padding:12px 18px;border-radius:10px;
+  font-size:.87rem;min-width:240px;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+  animation:toastIn .3s ease;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.toast.success{border-left:4px solid var(--success)}
+.toast.error{border-left:4px solid var(--danger)}
+.toast.info{border-left:4px solid var(--accent)}
+
+/* ═══════════════════════════════════════════
+   FILTER TABS
+═══════════════════════════════════════════ */
+.filter-tabs{display:flex;gap:4px;background:var(--surface2);padding:4px;border-radius:9px}
+.filter-tab{
+  padding:6px 14px;border-radius:7px;font-size:.82rem;font-weight:600;
+  color:var(--muted);transition:all .18s;cursor:pointer;
+}
+.filter-tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+/* ═══════════════════════════════════════════
+   DASHBOARD QUICK ACTIONS
+═══════════════════════════════════════════ */
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.quick-card{
+  background:var(--surface);border-radius:var(--radius);
+  padding:20px;text-align:center;cursor:pointer;
+  box-shadow:var(--card-shadow);border:1.5px solid transparent;
+  transition:all .2s;
+}
+.quick-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.quick-card .qicon{font-size:1.8rem;margin-bottom:8px}
+.quick-card p{font-size:.82rem;font-weight:600;color:var(--muted)}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media(max-width:700px){
+  #sidebar{width:60px}
+  .nav-item span,.sidebar-logo h2,.sidebar-section,.user-info,.logout-btn{display:none}
+  .sidebar-logo{padding:16px;justify-content:center}
+  .nav-item{justify-content:center;margin:2px 4px;padding:12px}
+  .user-chip{justify-content:center}
+  .content{padding:16px}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="cross"></div>
+      <h1>Easy<span>Med</span></h1>
+    </div>
+    <h2>Welcome back</h2>
+    <p>Sign in to your medical portal account</p>
+    <div class="field-group">
+      <label>Username</label>
+      <input type="text" id="l-user" placeholder="Enter username" value="admin">
+    </div>
+    <div class="field-group">
+      <label>Password</label>
+      <input type="password" id="l-pass" placeholder="Enter password" value="Admin@123">
+    </div>
+    <div class="field-group">
+      <label>Role</label>
+      <select id="l-role">
+        <option value="admin">Admin / Staff</option>
+        <option value="doctor">Doctor</option>
+        <option value="patient">Patient</option>
+        <option value="pharmacist">Pharmacist</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="login-err">Invalid username or password.</div>
+    <div class="login-demo">
+      Demo: <kbd>admin</kbd> / <kbd>Admin@123</kbd> — or use the demo mode below<br>
+      <small style="color:var(--accent);cursor:pointer;margin-top:6px;display:inline-block" onclick="demoLogin()">▶ Enter Demo Without Server</small>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     APP SHELL
+═══════════════════════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-cross"></div>
+      <h2>Easy<span>Med</span></h2>
+    </div>
+
+    <div class="sidebar-section">Main</div>
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="icon">📊</span><span>Dashboard</span>
+    </div>
+
+    <div class="sidebar-section">Patients</div>
+    <div class="nav-item" onclick="navigate('patients')">
+      <span class="icon">🧑‍⚕️</span><span>Patient Records</span>
+    </div>
+    <div class="nav-item" onclick="navigate('appointments')">
+      <span class="icon">📅</span><span>Appointments</span>
+    </div>
+
+    <div class="sidebar-section">Clinical</div>
+    <div class="nav-item" onclick="navigate('doctors')">
+      <span class="icon">👨‍⚕️</span><span>Doctors</span>
+    </div>
+    <div class="nav-item" onclick="navigate('prescriptions')">
+      <span class="icon">💊</span><span>Prescriptions</span>
+    </div>
+    <div class="nav-item" onclick="navigate('medicines')">
+      <span class="icon">🏥</span><span>Medicines</span>
+    </div>
+
+    <div class="sidebar-section">Finance</div>
+    <div class="nav-item" onclick="navigate('billing')">
+      <span class="icon">💰</span><span>Billing</span>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">A</div>
+        <div class="user-info">
+          <div class="uname" id="user-name">Admin</div>
+          <div class="urole" id="user-role">Administrator</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">⏻</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div class="topbar">
+      <span class="topbar-title" id="page-title">Dashboard</span>
+      <div class="topbar-right">
+        <div class="badge-pill"><div class="dot"></div> System Online</div>
+        <div class="badge-pill" id="today-badge">—</div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total Patients</div><div class="stat-value" id="st-patients">—</div></div>
+          <div class="stat-card green"><div class="stat-label">Total Doctors</div><div class="stat-value" id="st-doctors">—</div></div>
+          <div class="stat-card orange"><div class="stat-label">Appointments Today</div><div class="stat-value" id="st-appts">—</div></div>
+          <div class="stat-card red"><div class="stat-label">Revenue Collected</div><div class="stat-value" id="st-rev">—</div></div>
+        </div>
+
+        <div class="section-hdr"><h2>Quick Actions</h2></div>
+        <div class="quick-grid">
+          <div class="quick-card" onclick="openModal('modal-patient')"><div class="qicon">➕</div><p>Register Patient</p></div>
+          <div class="quick-card" onclick="openModal('modal-appt')"><div class="qicon">📅</div><p>Book Appointment</p></div>
+          <div class="quick-card" onclick="openModal('modal-bill')"><div class="qicon">🧾</div><p>Generate Bill</p></div>
+          <div class="quick-card" onclick="navigate('medicines')"><div class="qicon">💊</div><p>View Medicines</p></div>
+        </div>
+
+        <div class="section-hdr"><h2>Today's Appointments</h2></div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Reason</th><th>Status</th></tr></thead>
+              <tbody id="dash-appts"><tr><td class="empty-row" colspan="6">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PATIENTS ── -->
+      <div class="page" id="page-patients">
+        <div class="section-hdr">
+          <h2>Patient Records</h2>
+          <div class="hdr-actions">
+            <div class="search-bar"><span class="sicon">🔍</span><input type="text" id="pt-search" placeholder="Search patients…" oninput="filterTable('pt-tbody','pt-search')"></div>
+            <button class="btn btn-accent" onclick="openModal('modal-patient')">➕ Add Patient</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>DOB</th><th>Gender</th><th>Blood</th><th>Phone</th><th>Email</th><th>Allergies</th></tr></thead>
+              <tbody id="pt-tbody"><tr><td class="empty-row" colspan="8">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── APPOINTMENTS ── -->
+      <div class="page" id="page-appointments">
+        <div class="section-hdr">
+          <h2>Appointments</h2>
+          <div class="hdr-actions">
+            <div class="filter-tabs" id="appt-tabs">
+              <div class="filter-tab active" onclick="filterAppts('')">All</div>
+              <div class="filter-tab" onclick="filterAppts('Scheduled')">Scheduled</div>
+              <div class="filter-tab" onclick="filterAppts('Completed')">Completed</div>
+              <div class="filter-tab" onclick="filterAppts('Cancelled')">Cancelled</div>
+            </div>
+            <button class="btn btn-accent" onclick="openModal('modal-appt')">➕ Book</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="appt-tbody"><tr><td class="empty-row" colspan="8">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DOCTORS ── -->
+      <div class="page" id="page-doctors">
+        <div class="section-hdr">
+          <h2>Doctors</h2>
+          <div class="hdr-actions">
+            <div class="search-bar"><span class="sicon">🔍</span><input type="text" id="dr-search" placeholder="Search doctors…" oninput="filterTable('dr-tbody','dr-search')"></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Specialization</th><th>Fee</th><th>Available Days</th><th>Shift</th><th>Phone</th></tr></thead>
+              <tbody id="dr-tbody"><tr><td class="empty-row" colspan="7">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PRESCRIPTIONS ── -->
+      <div class="page" id="page-prescriptions">
+        <div class="section-hdr">
+          <h2>Prescriptions</h2>
+          <div class="hdr-actions">
+            <div class="search-bar"><span class="sicon">🔍</span><input type="text" id="rx-search" placeholder="Search by patient ID…" oninput="filterTable('rx-tbody','rx-search')"></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>RX#</th><th>Patient</th><th>Doctor</th><th>Issued</th><th>Valid Until</th><th>Status</th></tr></thead>
+              <tbody id="rx-tbody"><tr><td class="empty-row" colspan="6">Select patient to load prescriptions.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── MEDICINES ── -->
+      <div class="page" id="page-medicines">
+        <div class="section-hdr">
+          <h2>Medicine Inventory</h2>
+          <div class="hdr-actions">
+            <div class="search-bar"><span class="sicon">🔍</span><input type="text" id="med-search" placeholder="Search medicines…" oninput="loadMedicines(this.value)"></div>
+            <button class="btn btn-teal" onclick="openModal('modal-medicine')">➕ Add Medicine</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Generic</th><th>Category</th><th>Price ₹</th><th>Stock</th><th>Expiry</th></tr></thead>
+              <tbody id="med-tbody"><tr><td class="empty-row" colspan="7">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── BILLING ── -->
+      <div class="page" id="page-billing">
+        <div class="section-hdr">
+          <h2>Billing &amp; Payments</h2>
+          <div class="hdr-actions">
+            <div class="filter-tabs" id="bill-tabs">
+              <div class="filter-tab active" onclick="filterBills('')">All</div>
+              <div class="filter-tab" onclick="filterBills('Pending')">Pending</div>
+              <div class="filter-tab" onclick="filterBills('Paid')">Paid</div>
+            </div>
+            <button class="btn btn-accent" onclick="openModal('modal-bill')">🧾 Generate Bill</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Bill#</th><th>Patient</th><th>Total ₹</th><th>Status</th><th>Mode</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="bill-tbody"><tr><td class="empty-row" colspan="7">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════
+     MODALS
+═══════════════════════════════ -->
+
+<!-- ADD PATIENT -->
+<div class="modal-overlay" id="modal-patient">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Register New Patient</h3>
+      <button class="modal-close" onclick="closeModal('modal-patient')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field"><label>First Name</label><input type="text" id="pt-fname" placeholder="John"></div>
+        <div class="form-field"><label>Last Name</label><input type="text" id="pt-lname" placeholder="Doe"></div>
+        <div class="form-field"><label>Date of Birth</label><input type="date" id="pt-dob"></div>
+        <div class="form-field"><label>Gender</label>
+          <select id="pt-gender"><option>Male</option><option>Female</option><option>Other</option></select>
+        </div>
+        <div class="form-field"><label>Blood Group</label>
+          <select id="pt-blood"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+        </div>
+        <div class="form-field"><label>Phone</label><input type="text" id="pt-phone" placeholder="9876543210"></div>
+        <div class="form-field full"><label>Email</label><input type="email" id="pt-email" placeholder="john@example.com"></div>
+        <div class="form-field full"><label>Address</label><input type="text" id="pt-address" placeholder="Full address"></div>
+        <div class="form-field full"><label>Known Allergies</label><input type="text" id="pt-allergies" placeholder="Penicillin, Peanuts…"></div>
+        <div class="form-field full"><label>Login Password</label><input type="password" id="pt-password" placeholder="Set patient portal password"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-patient')">Cancel</button>
+      <button class="btn btn-accent" onclick="addPatient()">Register Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK APPOINTMENT -->
+<div class="modal-overlay" id="modal-appt">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Book Appointment</h3>
+      <button class="modal-close" onclick="closeModal('modal-appt')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field full"><label>Patient ID</label><input type="number" id="ap-patient" placeholder="Patient ID"></div>
+        <div class="form-field full"><label>Doctor</label>
+          <select id="ap-doctor"><option value="">Loading doctors…</option></select>
+        </div>
+        <div class="form-field"><label>Date</label><input type="date" id="ap-date"></div>
+        <div class="form-field"><label>Time</label><input type="time" id="ap-time"></div>
+        <div class="form-field full"><label>Reason / Symptoms</label>
+          <textarea id="ap-reason" rows="3" placeholder="Chief complaint or reason for visit…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-appt')">Cancel</button>
+      <button class="btn btn-accent" onclick="bookAppointment()">Book Appointment</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERATE BILL -->
+<div class="modal-overlay" id="modal-bill">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Generate Bill</h3>
+      <button class="modal-close" onclick="closeModal('modal-bill')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field"><label>Patient ID</label><input type="number" id="bl-patient" placeholder="Patient ID"></div>
+        <div class="form-field"><label>Appointment ID</label><input type="number" id="bl-appt" placeholder="Appt ID"></div>
+        <div class="form-field"><label>Consultation Fee ₹</label><input type="number" id="bl-consult" value="500" step="50"></div>
+        <div class="form-field"><label>Medicine Total ₹</label><input type="number" id="bl-meds" value="0" step="10"></div>
+        <div class="form-field"><label>Tax %</label><input type="number" id="bl-tax" value="18" step="1"></div>
+        <div class="form-field"><label>Discount ₹</label><input type="number" id="bl-disc" value="0"></div>
+      </div>
+      <div id="bill-preview" style="margin-top:16px;padding:14px;background:var(--surface2);border-radius:9px;display:none;font-size:.88rem;">
+        <strong>Estimated Total:</strong> <span id="bill-est" style="font-family:var(--font-head);font-size:1.2rem;color:var(--accent)"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="calcBill()">🧮 Calculate</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-bill')">Cancel</button>
+      <button class="btn btn-accent" onclick="generateBill()">Generate Bill</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MEDICINE -->
+<div class="modal-overlay" id="modal-medicine">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add Medicine</h3>
+      <button class="modal-close" onclick="closeModal('modal-medicine')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field full"><label>Medicine Name</label><input type="text" id="m-name" placeholder="Paracetamol 500mg"></div>
+        <div class="form-field full"><label>Generic Name</label><input type="text" id="m-generic" placeholder="Acetaminophen"></div>
+        <div class="form-field"><label>Category</label><input type="text" id="m-cat" placeholder="Analgesic"></div>
+        <div class="form-field"><label>Unit Price ₹</label><input type="number" id="m-price" value="10" step="0.5"></div>
+        <div class="form-field"><label>Stock Quantity</label><input type="number" id="m-stock" value="100"></div>
+        <div class="form-field"><label>Expiry Date</label><input type="date" id="m-expiry"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-medicine')">Cancel</button>
+      <button class="btn btn-teal" onclick="addMedicine()">Add to Inventory</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════ -->
+<script>
+// ─────────────────────────────────────────────
+//  CONFIG
+// ─────────────────────────────────────────────
+const API = 'http://localhost:8080';   // C++ backend URL
+let currentUser = null;
+let demoMode    = false;
+
+// ─────────────────────────────────────────────
+//  DEMO DATA (used when server not running)
+// ─────────────────────────────────────────────
+const DEMO = {
+  stats: { total_patients:142, total_doctors:18, appointments_today:9, total_revenue:248500 },
+  patients: [
+    { patient_id:1, first_name:'Aarav',  last_name:'Sharma',  dob:'1990-05-12', gender:'Male',   blood_group:'O+',  phone:'9876543210', email:'aarav@email.com',  allergies:'None' },
+    { patient_id:2, first_name:'Priya',  last_name:'Patel',   dob:'1985-11-28', gender:'Female', blood_group:'A+',  phone:'9123456789', email:'priya@email.com',  allergies:'Penicillin' },
+    { patient_id:3, first_name:'Rohan',  last_name:'Mehta',   dob:'2001-07-03', gender:'Male',   blood_group:'B-',  phone:'9988776655', email:'rohan@email.com',  allergies:'Sulfa' },
+    { patient_id:4, first_name:'Sunita', last_name:'Yadav',   dob:'1978-02-17', gender:'Female', blood_group:'AB+', phone:'9111222333', email:'sunita@email.com', allergies:'None' },
+  ],
+  doctors: [
+    { doctor_id:1, first_name:'Dr. Vikram', last_name:'Nair',    specialization:'Cardiologist',    consultation_fee:800,  available_days:'Mon,Wed,Fri', shift_start:'09:00', shift_end:'17:00', phone:'9000100001' },
+    { doctor_id:2, first_name:'Dr. Anjali', last_name:'Desai',   specialization:'General Physician',consultation_fee:500,  available_days:'Mon-Sat',     shift_start:'08:00', shift_end:'14:00', phone:'9000100002' },
+    { doctor_id:3, first_name:'Dr. Sameer', last_name:'Joshi',   specialization:'Neurologist',     consultation_fee:1000, available_days:'Tue,Thu',     shift_start:'10:00', shift_end:'16:00', phone:'9000100003' },
+  ],
+  appointments: [
+    { appt_id:101, patient:'Aarav Sharma',  doctor:'Dr. Vikram Nair',  appt_date:'2026-05-01', appt_time:'10:00', reason:'Chest pain follow-up', status:'Scheduled' },
+    { appt_id:102, patient:'Priya Patel',   doctor:'Dr. Anjali Desai', appt_date:'2026-05-01', appt_time:'11:30', reason:'Fever and cold',        status:'Completed' },
+    { appt_id:103, patient:'Rohan Mehta',   doctor:'Dr. Sameer Joshi', appt_date:'2026-05-02', appt_time:'09:00', reason:'Migraine',              status:'Scheduled' },
+    { appt_id:104, patient:'Sunita Yadav',  doctor:'Dr. Anjali Desai', appt_date:'2026-04-30', appt_time:'14:00', reason:'Diabetes check',        status:'Cancelled' },
+  ],
+  medicines: [
+    { medicine_id:1, name:'Paracetamol 500mg', generic_name:'Acetaminophen', category:'Analgesic',    unit_price:8,   stock_qty:500, expiry_date:'2027-06-01' },
+    { medicine_id:2, name:'Amoxicillin 250mg', generic_name:'Amoxicillin',   category:'Antibiotic',   unit_price:35,  stock_qty:200, expiry_date:'2026-12-01' },
+    { medicine_id:3, name:'Metformin 500mg',   generic_name:'Metformin',     category:'Anti-diabetic',unit_price:12,  stock_qty:350, expiry_date:'2027-03-01' },
+    { medicine_id:4, name:'Atorvastatin 10mg', generic_name:'Atorvastatin',  category:'Statin',       unit_price:42,  stock_qty:180, expiry_date:'2027-01-01' },
+    { medicine_id:5, name:'Omeprazole 20mg',   generic_name:'Omeprazole',    category:'PPI',          unit_price:18,  stock_qty:400, expiry_date:'2026-11-01' },
+  ],
+  bills: [
+    { bill_id:201, patient:'Aarav Sharma', grand_total:1062, payment_status:'Pending',     payment_mode:'Cash',   created_at:'2026-05-01 10:30' },
+    { bill_id:202, patient:'Priya Patel',  grand_total:590,  payment_status:'Paid',        payment_mode:'UPI',    created_at:'2026-05-01 11:45' },
+    { bill_id:203, patient:'Rohan Mehta',  grand_total:1180, payment_status:'Paid',        payment_mode:'Card',   created_at:'2026-04-30 09:15' },
+    { bill_id:204, patient:'Sunita Yadav', grand_total:295,  payment_status:'Partially Paid',payment_mode:'Cash', created_at:'2026-04-29 14:00' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+//  API HELPER
+// ─────────────────────────────────────────────
+async function api(endpoint, method='GET', data=null) {
+  if (demoMode) return null;   // caller handles demo fallback
+  try {
+    const opts = { method, headers:{'Content-Type':'application/x-www-form-urlencoded'} };
+    if (data) opts.body = new URLSearchParams(data).toString();
+    const res = await fetch(API + endpoint, opts);
+    return await res.json();
+  } catch(e) {
+    console.warn('API unreachable:', e.message);
+    return null;
+  }
+}
+
+// ─────────────────────────────────────────────
+//  AUTH
+// ─────────────────────────────────────────────
+async function doLogin() {
+  const u = document.getElementById('l-user').value.trim();
+  const p = document.getElementById('l-pass').value;
+  const r = document.getElementById('l-role').value;
+  if (!u || !p) { showErr('Please enter username and password.'); return; }
+
+  const res = await api('/api/login','POST',{username:u, password:p});
+  if (res && res.success) {
+    initSession(res.user);
+  } else if (res && res.error) {
+    showErr(res.error);
+  } else {
+    // Offline — simple credential check for demo
+    if (u === 'admin' && p === 'Admin@123') {
+      demoMode = true;
+      initSession({ user_id:1, username:u, role:r, email:'admin@easymed.local', phone:'' });
+    } else {
+      showErr('Cannot reach server. Use admin / Admin@123 for demo.');
+    }
+  }
+}
+
+function demoLogin() {
+  demoMode = true;
+  initSession({ user_id:1, username:'admin', role:'admin', email:'admin@easymed.local', phone:'' });
+}
+
+function showErr(msg) {
+  const el = document.getElementById('login-err');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function initSession(user) {
+  currentUser = user;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('user-name').textContent  = user.username;
+  document.getElementById('user-role').textContent  = user.role;
+  document.getElementById('user-avatar').textContent= user.username[0].toUpperCase();
+  setDate();
+  loadDashboard();
+  loadDoctorSelect();
+  if (demoMode) toast('Running in demo mode — connect C++ server for live DB.','info');
+}
+
+function logout() {
+  currentUser = null; demoMode = false;
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-err').style.display = 'none';
+}
+
+function setDate() {
+  const d = new Date();
+  document.getElementById('today-badge').textContent =
+    d.toLocaleDateString('en-IN',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+}
+
+// ─────────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────────
+const PAGE_TITLES = {
+  dashboard:'Dashboard', patients:'Patient Records', appointments:'Appointments',
+  doctors:'Doctors', prescriptions:'Prescriptions', medicines:'Medicine Inventory', billing:'Billing & Payments'
+};
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => { if (n.textContent.trim().toLowerCase().includes(page.replace('-',' '))) n.classList.add('active'); });
+  document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
+
+  // Lazy load
+  if (page === 'patients')     loadPatients();
+  if (page === 'appointments') loadAppointments();
+  if (page === 'doctors')      loadDoctors();
+  if (page === 'medicines')    loadMedicines();
+  if (page === 'billing')      loadBills();
+  if (page === 'prescriptions') renderPrescriptions([]);
+}
+
+// ─────────────────────────────────────────────
+//  DASHBOARD
+// ─────────────────────────────────────────────
+async function loadDashboard() {
+  const res = demoMode ? DEMO.stats : await api('/api/dashboard');
+  const s = res || DEMO.stats;
+  document.getElementById('st-patients').textContent = s.total_patients;
+  document.getElementById('st-doctors').textContent  = s.total_doctors;
+  document.getElementById('st-appts').textContent    = s.appointments_today;
+  document.getElementById('st-rev').textContent      = '₹' + Number(s.total_revenue).toLocaleString('en-IN');
+
+  // Today's appointments
+  const appts = demoMode ? DEMO.appointments : (await api('/api/appointments?status=Scheduled') || DEMO.appointments);
+  const tbody = document.getElementById('dash-appts');
+  const today = new Date().toISOString().split('T')[0];
+  const todayAppts = Array.isArray(appts) ? appts.filter(a => a.appt_date === today) : appts;
+  if (!todayAppts || todayAppts.length === 0) {
+    tbody.innerHTML = '<tr><td class="empty-row" colspan="6">No appointments today.</td></tr>'; return;
+  }
+  tbody.innerHTML = (Array.isArray(todayAppts) ? todayAppts : DEMO.appointments.filter(a=>a.appt_date===today))
+    .map(a => `<tr>
+      <td>${a.appt_id}</td>
+      <td><strong>${a.patient || a.patient_name}</strong></td>
+      <td>${a.doctor || a.doctor_name}</td>
+      <td>${a.appt_time}</td>
+      <td>${a.reason||'—'}</td>
+      <td><span class="status ${a.status}">${a.status}</span></td>
+    </tr>`).join('');
+}
+
+// ─────────────────────────────────────────────
+//  PATIENTS
+// ─────────────────────────────────────────────
+async function loadPatients() {
+  const data = demoMode ? DEMO.patients : (await api('/api/patients') || DEMO.patients);
+  renderPatients(Array.isArray(data) ? data : DEMO.patients);
+}
+
+function renderPatients(list) {
+  document.getElementById('pt-tbody').innerHTML = list.length ? list.map(p => `<tr>
+    <td>${p.patient_id}</td>
+    <td><strong>${p.first_name} ${p.last_name}</strong></td>
+    <td>${p.dob||'—'}</td>
+    <td>${p.gender||'—'}</td>
+    <td><strong>${p.blood_group||'—'}</strong></td>
+    <td>${p.phone||'—'}</td>
+    <td>${p.email||'—'}</td>
+    <td>${p.allergies||'None'}</td>
+  </tr>`).join('') : '<tr><td class="empty-row" colspan="8">No patients found.</td></tr>';
+}
+
+async function addPatient() {
+  const data = {
+    first_name: v('pt-fname'), last_name: v('pt-lname'), dob: v('pt-dob'),
+    gender: v('pt-gender'), blood_group: v('pt-blood'), email: v('pt-email'),
+    phone: v('pt-phone'), address: v('pt-address'), allergies: v('pt-allergies'),
+    password: v('pt-password') || 'Patient@123'
+  };
+  if (!data.first_name || !data.last_name) { toast('First and last name required.','error'); return; }
+
+  if (demoMode) {
+    DEMO.patients.unshift({ patient_id: DEMO.patients.length+1, ...data });
+    DEMO.stats.total_patients++;
+    toast('Patient registered (demo mode).','success');
+    closeModal('modal-patient'); loadPatients(); return;
+  }
+  const res = await api('/api/patients','POST',data);
+  if (res?.success) { toast(res.message,'success'); closeModal('modal-patient'); loadPatients(); }
+  else toast(res?.error || 'Error adding patient.','error');
+}
+
+// ─────────────────────────────────────────────
+//  APPOINTMENTS
+// ─────────────────────────────────────────────
+let currentApptFilter = '';
+async function loadAppointments(status='') {
+  currentApptFilter = status;
+  const endpoint = status ? `/api/appointments?status=${status}` : '/api/appointments';
+  const data = demoMode
+    ? (status ? DEMO.appointments.filter(a=>a.status===status) : DEMO.appointments)
+    : (await api(endpoint) || DEMO.appointments);
+  renderAppointments(Array.isArray(data) ? data : DEMO.appointments);
+}
+
+function filterAppts(status) {
+  document.querySelectorAll('#appt-tabs .filter-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  loadAppointments(status);
+}
+
+function renderAppointments(list) {
+  document.getElementById('appt-tbody').innerHTML = list.length ? list.map(a => `<tr>
+    <td>${a.appt_id}</td>
+    <td><strong>${a.patient||a.patient_name||'—'}</strong></td>
+    <td>${a.doctor||a.doctor_name||'—'}</td>
+    <td>${a.appt_date}</td>
+    <td>${a.appt_time}</td>
+    <td>${a.reason||'—'}</td>
+    <td><span class="status ${a.status}">${a.status}</span></td>
+    <td>
+      ${a.status==='Scheduled'?`<button class="btn btn-sm btn-success" onclick="updateAppt(${a.appt_id},'Completed')">✔ Done</button>
+       <button class="btn btn-sm btn-danger" onclick="updateAppt(${a.appt_id},'Cancelled')">✕</button>`:'—'}
+    </td>
+  </tr>`).join('') : '<tr><td class="empty-row" colspan="8">No appointments found.</td></tr>';
+}
+
+async function bookAppointment() {
+  const data = {
+    patient_id: v('ap-patient'), doctor_id: v('ap-doctor'),
+    appt_date: v('ap-date'), appt_time: v('ap-time'), reason: v('ap-reason')
+  };
+  if (!data.patient_id || !data.doctor_id || !data.appt_date) {
+    toast('Patient, doctor, and date are required.','error'); return;
+  }
+  if (demoMode) {
+    const dr = DEMO.doctors.find(d=>d.doctor_id==data.doctor_id);
+    DEMO.appointments.unshift({
+      appt_id: 100+DEMO.appointments.length+1,
+      patient: 'Patient #'+data.patient_id,
+      doctor: dr ? dr.first_name+' '+dr.last_name : 'Doctor',
+      ...data, status:'Scheduled'
+    });
+    DEMO.stats.appointments_today++;
+    toast('Appointment booked (demo mode).','success');
+    closeModal('modal-appt'); loadAppointments(); return;
+  }
+  const res = await api('/api/appointments','POST',data);
+  if (res?.success) { toast(res.message,'success'); closeModal('modal-appt'); loadAppointments(); }
+  else toast(res?.error || 'Error booking appointment.','error');
+}
+
+async function updateAppt(id, status) {
+  if (demoMode) {
+    const a = DEMO.appointments.find(a=>a.appt_id===id);
+    if (a) a.status = status;
+    toast('Status updated to '+status,'success'); loadAppointments(currentApptFilter); return;
+  }
+  const res = await api('/api/appointments/status','POST',{appt_id:id,status});
+  if (res?.success) { toast(res.message,'success'); loadAppointments(currentApptFilter); }
+  else toast(res?.error||'Error','error');
+}
+
+// ─────────────────────────────────────────────
+//  DOCTORS
+// ─────────────────────────────────────────────
+async function loadDoctors() {
+  const data = demoMode ? DEMO.doctors : (await api('/api/doctors') || DEMO.doctors);
+  const list = Array.isArray(data) ? data : DEMO.doctors;
+  document.getElementById('dr-tbody').innerHTML = list.length ? list.map(d => `<tr>
+    <td>${d.doctor_id}</td>
+    <td><strong>${d.first_name} ${d.last_name}</strong></td>
+    <td>${d.specialization||'—'}</td>
+    <td>₹${d.consultation_fee}</td>
+    <td>${d.available_days||'—'}</td>
+    <td>${d.shift_start||'—'} – ${d.shift_end||'—'}</td>
+    <td>${d.phone||'—'}</td>
+  </tr>`).join('') : '<tr><td class="empty-row" colspan="7">No doctors found.</td></tr>';
+}
+
+async function loadDoctorSelect() {
+  const data = demoMode ? DEMO.doctors : (await api('/api/doctors') || DEMO.doctors);
+  const list  = Array.isArray(data) ? data : DEMO.doctors;
+  document.getElementById('ap-doctor').innerHTML =
+    list.map(d=>`<option value="${d.doctor_id}">${d.first_name} ${d.last_name} (${d.specialization||''})</option>`).join('');
+}
+
+// ─────────────────────────────────────────────
+//  PRESCRIPTIONS (demo)
+// ─────────────────────────────────────────────
+function renderPrescriptions(list) {
+  const demoPx = [
+    { rx_id:301, patient:'Aarav Sharma',  doctor:'Dr. Vikram Nair',  issue_date:'2026-04-28', valid_until:'2026-05-28', status:'Active' },
+    { rx_id:302, patient:'Priya Patel',   doctor:'Dr. Anjali Desai', issue_date:'2026-04-20', valid_until:'2026-05-20', status:'Dispensed' },
+  ];
+  const show = list.length ? list : demoPx;
+  document.getElementById('rx-tbody').innerHTML = show.map(r=>`<tr>
+    <td>#${r.rx_id}</td>
+    <td><strong>${r.patient}</strong></td>
+    <td>${r.doctor}</td>
+    <td>${r.issue_date||'—'}</td>
+    <td>${r.valid_until||'—'}</td>
+    <td><span class="status ${r.status}">${r.status}</span></td>
+  </tr>`).join('');
+}
+
+// ─────────────────────────────────────────────
+//  MEDICINES
+// ─────────────────────────────────────────────
+async function loadMedicines(search='') {
+  const endpoint = search ? `/api/medicines?search=${search}` : '/api/medicines';
+  let data;
+  if (demoMode) {
+    data = search ? DEMO.medicines.filter(m=>m.name.toLowerCase().includes(search.toLowerCase())) : DEMO.medicines;
+  } else {
+    data = await api(endpoint) || DEMO.medicines;
+  }
+  const list = Array.isArray(data) ? data : DEMO.medicines;
+  document.getElementById('med-tbody').innerHTML = list.length ? list.map(m=>`<tr>
+    <td>${m.medicine_id}</td>
+    <td><strong>${m.name}</strong></td>
+    <td>${m.generic_name||'—'}</td>
+    <td>${m.category||'—'}</td>
+    <td>₹${m.unit_price}</td>
+    <td>${m.stock_qty <= 50 ? `<span style="color:var(--danger);font-weight:700">${m.stock_qty} ⚠</span>` : m.stock_qty}</td>
+    <td>${m.expiry_date||'—'}</td>
+  </tr>`).join('') : '<tr><td class="empty-row" colspan="7">No medicines found.</td></tr>';
+}
+
+function addMedicine() {
+  if (demoMode) {
+    DEMO.medicines.push({
+      medicine_id: DEMO.medicines.length+1, name: v('m-name'), generic_name: v('m-generic'),
+      category: v('m-cat'), unit_price: parseFloat(v('m-price')||0),
+      stock_qty: parseInt(v('m-stock')||0), expiry_date: v('m-expiry')
+    });
+    toast('Medicine added to inventory (demo).','success');
+    closeModal('modal-medicine'); loadMedicines(); return;
+  }
+  toast('Connect server to add medicine.','info');
+}
+
+// ─────────────────────────────────────────────
+//  BILLING
+// ─────────────────────────────────────────────
+async function loadBills(status='') {
+  const endpoint = status ? `/api/bills?status=${status}` : '/api/bills';
+  const data = demoMode
+    ? (status ? DEMO.bills.filter(b=>b.payment_status===status) : DEMO.bills)
+    : (await api(endpoint) || DEMO.bills);
+  const list = Array.isArray(data) ? data : DEMO.bills;
+  document.getElementById('bill-tbody').innerHTML = list.length ? list.map(b=>`<tr>
+    <td>#${b.bill_id}</td>
+    <td><strong>${b.patient||b.patient_name||'—'}</strong></td>
+    <td>₹${Number(b.grand_total).toLocaleString('en-IN')}</td>
+    <td><span class="status ${b.payment_status}">${b.payment_status}</span></td>
+    <td>${b.payment_mode||'—'}</td>
+    <td>${b.created_at||'—'}</td>
+    <td>${b.payment_status!=='Paid'?`<button class="btn btn-sm btn-success" onclick="markPaid(${b.bill_id})">Mark Paid</button>`:'—'}</td>
+  </tr>`).join('') : '<tr><td class="empty-row" colspan="7">No bills found.</td></tr>';
+}
+
+function filterBills(status) {
+  document.querySelectorAll('#bill-tabs .filter-tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  loadBills(status);
+}
+
+function calcBill() {
+  const consult = parseFloat(v('bl-consult')||0);
+  const meds    = parseFloat(v('bl-meds')||0);
+  const tax     = parseFloat(v('bl-tax')||18);
+  const disc    = parseFloat(v('bl-disc')||0);
+  const total   = ((consult + meds) * (1 + tax/100)) - disc;
+  document.getElementById('bill-est').textContent = '₹' + total.toFixed(2);
+  document.getElementById('bill-preview').style.display = 'block';
+}
+
+async function generateBill() {
+  const data = {
+    patient_id: v('bl-patient'), appt_id: v('bl-appt'),
+    consult_fee: v('bl-consult'), med_total: v('bl-meds'),
+    tax_pct: v('bl-tax'), discount: v('bl-disc')
+  };
+  if (!data.patient_id) { toast('Patient ID is required.','error'); return; }
+
+  if (demoMode) {
+    const total = ((parseFloat(data.consult_fee)+parseFloat(data.med_total))*(1+parseFloat(data.tax_pct)/100)) - parseFloat(data.discount);
+    DEMO.bills.unshift({ bill_id:200+DEMO.bills.length+1, patient:'Patient #'+data.patient_id,
+      grand_total:total.toFixed(2), payment_status:'Pending', payment_mode:'Cash', created_at: new Date().toLocaleString() });
+    toast(`Bill generated: ₹${total.toFixed(2)} (demo).`,'success');
+    closeModal('modal-bill'); loadBills(); return;
+  }
+  const res = await api('/api/bills','POST',data);
+  if (res?.success) { toast(`Bill generated: ₹${res.grand_total}`,'success'); closeModal('modal-bill'); loadBills(); }
+  else toast(res?.error||'Error generating bill.','error');
+}
+
+async function markPaid(bill_id) {
+  if (demoMode) {
+    const b = DEMO.bills.find(b=>b.bill_id===bill_id);
+    if(b) b.payment_status='Paid';
+    toast('Bill marked as paid (demo).','success'); loadBills(); return;
+  }
+  const res = await api('/api/bills/pay','POST',{bill_id,mode:'Cash'});
+  if(res?.success) { toast(res.message,'success'); loadBills(); }
+  else toast(res?.error||'Error','error');
+}
+
+// ─────────────────────────────────────────────
+//  UTILS
+// ─────────────────────────────────────────────
+function v(id) { return document.getElementById(id)?.value || ''; }
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'modal-appt') loadDoctorSelect();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target === o) o.classList.remove('open'); });
+});
+
+function filterTable(tbodyId, searchId) {
+  const q = document.getElementById(searchId).value.toLowerCase();
+  document.querySelectorAll('#'+tbodyId+' tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// Enter key on login
+document.getElementById('l-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
